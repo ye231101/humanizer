@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" class="preload">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings</title>
+    <link rel="stylesheet" href="css/app.css" />
+    <script type="module" src="js/settings.js"></script>
+  </head>
+  <body class="settings-window">
+    <main class="settings-page">
+      <header class="settings-head">
+        <h1>Settings</h1>
+        <p>Changes are saved automatically.</p>
+      </header>
+
+      <section class="group" aria-labelledby="appearance-title">
+        <h2 id="appearance-title">Appearance</h2>
+        <div class="card">
+          <div class="row">
+            <div class="label">
+              <span class="title">Theme</span>
+              <span class="desc">Follow your system, or always use light or dark.</span>
+            </div>
+            <div class="segmented" id="theme" role="radiogroup" aria-label="Theme">
+              <button type="button" role="radio" data-value="system" aria-checked="false">
+                <svg class="icon"><use href="#i-monitor" /></svg>System
+              </button>
+              <button type="button" role="radio" data-value="light" aria-checked="false">
+                <svg class="icon"><use href="#i-sun" /></svg>Light
+              </button>
+              <button type="button" role="radio" data-value="dark" aria-checked="false">
+                <svg class="icon"><use href="#i-moon" /></svg>Dark
+              </button>
+            </div>
+          </div>
+
+          <div class="row stack">
+            <div class="label">
+              <span class="title">Accent color</span>
+              <span class="desc">Used for buttons, highlights, selections and focus rings.</span>
+            </div>
+            <div class="accent-control">
+              <div class="swatches" id="swatches" role="radiogroup" aria-label="Accent color"></div>
+              <label class="hex-field">
+                <span class="hex-dot" aria-hidden="true"></span>
+                <input type="text" class="text-field" id="accent-hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Accent color as a hex value" />
+              </label>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="label">
+              <span class="title">Font size</span>
+              <span class="desc">Scales the editor and the whole interface.</span>
+            </div>
+            <div class="font-control">
+              <span class="a-small" aria-hidden="true">A</span>
+              <input type="range" id="font-size" min="12" max="24" step="1" aria-label="Font size" />
+              <span class="a-large" aria-hidden="true">A</span>
+              <output class="value-pill" id="font-size-value" for="font-size">15 px</output>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="preview" aria-hidden="true">
+              <div class="preview-head"><span class="dot"></span>Preview<span class="chip">Humanized</span></div>
+              <p class="preview-text">
+                Good writing sounds like a person talking. Each sentence <mark>earns its place</mark>, and the rhythm keeps the reader moving.
+              </p>
+              <div class="preview-actions">
+                <span class="btn primary small"><svg class="icon"><use href="#i-sparkles" /></svg>Humanize</span>
+                <span class="btn outline small"><svg class="icon"><use href="#i-copy" /></svg>Copy</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="row end">
+            <button type="button" class="btn small" id="reset-appearance">
+              <svg class="icon"><use href="#i-rotate-ccw" /></svg>Reset appearance
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="history-title">
+        <h2 id="history-title">History</h2>
+        <div class="card">
+          <div class="row">
+            <div class="label">
+              <span class="title" id="save-history-label">Save history</span>
+              <span class="desc">Keep each original and humanized text on this device.</span>
+            </div>
+            <button type="button" class="switch" id="save-history" role="switch" aria-checked="true" aria-labelledby="save-history-label"></button>
+          </div>
+          <div class="row">
+            <div class="label">
+              <span class="title" id="history-limit-label">Keep up to</span>
+              <span class="desc">The oldest entries are removed first. Starred entries are always kept.</span>
+            </div>
+            <div class="select">
+              <select id="history-limit" aria-labelledby="history-limit-label">
+                <option value="50">50 entries</option>
+                <option value="100">100 entries</option>
+                <option value="200">200 entries</option>
+                <option value="500">500 entries</option>
+                <option value="1000">1,000 entries</option>
+                <option value="0">Unlimited</option>
+              </select>
+              <svg class="icon"><use href="#i-chevron-down" /></svg>
+            </div>
+          </div>
+          <div class="row">
+            <div class="label">
+              <span class="title">Stored entries</span>
+              <span class="desc" id="history-stats">—</span>
+            </div>
+            <button type="button" class="btn small danger-text" id="clear-history">
+              <svg class="icon"><use href="#i-trash" /></svg>Clear history…
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="about-title">
+        <h2 id="about-title">About</h2>
+        <div class="card about">
+          <img src="assets/logo.png" alt="" width="52" height="52" />
+          <div class="about-text">
+            <div class="name">Humanizer<span class="ver" id="version"></span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" class="preload">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Humanizer</title>
+    <link rel="stylesheet" href="css/app.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body class="app">
+    <header class="toolbar">
+      <button type="button" class="icon-btn" id="toggle-sidebar" data-tip="Show or hide history" data-keys="mod+b" aria-label="Show or hide history" aria-pressed="true">
+        <svg class="icon"><use href="#i-panel-left" /></svg>
+      </button>
+      <div class="brand">
+        <img src="assets/logo.png" alt="" width="26" height="26" />
+        <span>Humanizer</span>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <button type="button" class="icon-btn" id="open-settings" data-tip="Settings" data-keys="mod+," aria-label="Settings">
+        <svg class="icon"><use href="#i-settings" /></svg>
+      </button>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar" aria-label="History">
+        <div class="sidebar-head">
+          <div class="sidebar-title">
+            <svg class="icon"><use href="#i-history" /></svg>
+            <h2>History</h2>
+            <span class="count-badge" id="history-count" title="Saved entries">0</span>
+          </div>
+          <div class="search">
+            <svg class="icon"><use href="#i-search" /></svg>
+            <input type="search" id="history-search" placeholder="Search history" aria-label="Search history" autocomplete="off" spellcheck="false" />
+            <button type="button" class="icon-btn small" id="clear-search" aria-label="Clear search" hidden>
+              <svg class="icon"><use href="#i-x" /></svg>
+            </button>
+          </div>
+          <div class="segmented full" role="tablist" aria-label="Filter history">
+            <button type="button" role="tab" data-filter="all" aria-selected="true">All</button>
+            <button type="button" role="tab" data-filter="starred" aria-selected="false">
+              <svg class="icon"><use href="#i-star" /></svg>Starred
+            </button>
+          </div>
+        </div>
+
+        <div class="notice" id="history-off" hidden>
+          <svg class="icon"><use href="#i-info" /></svg>
+          <span>Saving history is turned off.</span>
+          <button type="button" class="btn small outline" id="enable-history">Turn on</button>
+        </div>
+
+        <div class="history-list" id="history-list"></div>
+        <div class="empty" id="history-empty" hidden>
+          <div class="empty-icon"><svg class="icon"><use href="#i-inbox" /></svg></div>
+          <strong id="empty-title">No history yet</strong>
+          <p id="empty-text">Humanized texts will show up here.</p>
+        </div>
+
+        <div class="sidebar-foot">
+          <button type="button" class="btn small" id="export-history">
+            <svg class="icon"><use href="#i-download" /></svg>Export
+          </button>
+          <button type="button" class="btn small danger-text" id="clear-history">
+            <svg class="icon"><use href="#i-trash" /></svg>Clear…
+          </button>
+        </div>
+      </aside>
+      <div class="scrim" id="scrim"></div>
+
+      <main class="editors" id="editors">
+        <div class="options-bar" role="group" aria-label="Rewrite options">
+          <div class="option-level">
+            <span class="option-title" id="mode-label" data-tip="How much the text is rewritten: Quality changes it the least, Max rewrites it the most.">
+              Rewrite level<svg class="icon"><use href="#i-help" /></svg>
+            </span>
+            <div class="level-slider">
+              <input type="range" id="mode" min="0" max="2" step="1" value="2" aria-labelledby="mode-label" />
+              <div class="level-stops" id="mode-stops">
+                <button type="button" data-index="0" tabindex="-1">Quality</button>
+                <button type="button" data-index="1" tabindex="-1">Balanced</button>
+                <button type="button" data-index="2" tabindex="-1">Max</button>
+              </div>
+            </div>
+          </div>
+          <div class="option-fields">
+            <label class="option-field">
+              <span class="caption">Writing level</span>
+              <span class="select">
+                <select id="writing-level">
+                  <option value="">Default</option>
+                  <option value="simple">Easy to read</option>
+                  <option value="standard">Fairly easy</option>
+                  <option value="advanced">Fairly difficult</option>
+                  <option value="academic">Very difficult</option>
+                </select>
+                <svg class="icon"><use href="#i-chevron-down" /></svg>
+              </span>
+            </label>
+            <label class="option-field">
+              <span class="caption">Tone</span>
+              <span class="select">
+                <select id="tone">
+                  <option value="standard">Standard</option>
+                  <option value="academic">Academic</option>
+                  <option value="simple">Simple</option>
+                  <option value="flowing">Flowing</option>
+                  <option value="informal">Informal</option>
+                  <option value="formal">Formal</option>
+                  <option value="expand">Expand</option>
+                  <option value="shorten">Shorten</option>
+                </select>
+                <svg class="icon"><use href="#i-chevron-down" /></svg>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <section class="pane" id="input-pane" aria-label="Original text">
+          <header class="pane-head">
+            <h2 class="pane-title"><span class="dot"></span>Original</h2>
+            <span class="meta" id="input-meta"></span>
+          </header>
+          <div class="pane-body">
+            <textarea id="input" class="editor" placeholder="Paste or type the text you want to humanize…" spellcheck="true"></textarea>
+            <div class="drop-overlay" id="drop-overlay" hidden>
+              <svg class="icon"><use href="#i-upload" /></svg>
+              <span>Drop a text file to open it</span>
+            </div>
+          </div>
+          <footer class="pane-foot">
+            <button type="button" class="btn small" id="open-file" data-tip="Open a text file" data-keys="mod+o">
+              <svg class="icon"><use href="#i-folder-open" /></svg><span class="label">Open</span>
+            </button>
+            <button type="button" class="btn small" id="paste" data-tip="Paste from the clipboard">
+              <svg class="icon"><use href="#i-clipboard" /></svg><span class="label">Paste</span>
+            </button>
+            <button type="button" class="btn small" id="clear-input" data-tip="Clear both texts">
+              <svg class="icon"><use href="#i-eraser" /></svg><span class="label">Clear</span>
+            </button>
+            <div class="spacer"></div>
+            <button type="button" class="btn primary humanize" id="humanize">
+              <svg class="icon"><use href="#i-sparkles" /></svg><span class="spinner" aria-hidden="true"></span>
+              <span id="humanize-label">Humanize</span>
+              <kbd data-keys="mod+enter"></kbd>
+            </button>
+          </footer>
+        </section>
+
+        <section class="pane" id="output-pane" aria-label="Humanized text">
+          <header class="pane-head">
+            <h2 class="pane-title"><span class="dot"></span>Humanized</h2>
+            <span class="result-tags" id="result-tags" hidden></span>
+            <span class="score" id="ai-score" hidden></span>
+            <span class="meta" id="output-meta"></span>
+          </header>
+          <div class="pane-body">
+            <div class="error-banner" id="error" role="alert" hidden>
+              <svg class="icon"><use href="#i-alert" /></svg>
+              <div class="msg">
+                <strong>Couldn't humanize the text</strong>
+                <span id="error-text"></span>
+              </div>
+              <div class="error-actions">
+                <button type="button" class="btn small outline" id="retry">
+                  <svg class="icon"><use href="#i-rotate-ccw" /></svg>Try again
+                </button>
+                <button type="button" class="icon-btn small" id="dismiss-error" aria-label="Dismiss">
+                  <svg class="icon"><use href="#i-x" /></svg>
+                </button>
+              </div>
+            </div>
+            <textarea id="output" class="editor" placeholder="The humanized text will appear here." spellcheck="false"></textarea>
+            <div class="changes-view selectable" id="changes" tabindex="0" role="document" aria-label="Humanized text with changed words highlighted" hidden></div>
+            <div class="loading" id="loading" hidden>
+              <div class="skeleton w-100"></div>
+              <div class="skeleton w-92"></div>
+              <div class="skeleton w-100"></div>
+              <div class="skeleton w-70"></div>
+              <div class="skeleton w-100 gap"></div>
+              <div class="skeleton w-85"></div>
+              <div class="skeleton w-55"></div>
+              <div class="loading-status">
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="loading-text">Humanizing…</span>
+                <button type="button" class="btn small outline" id="cancel">
+                  <svg class="icon"><use href="#i-x" /></svg>Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+          <footer class="pane-foot">
+            <button type="button" class="btn small" id="copy-output" data-tip="Copy to the clipboard">
+              <svg class="icon"><use href="#i-copy" /></svg><span class="label">Copy</span>
+            </button>
+            <button type="button" class="btn small" id="save-output" data-tip="Save as a text file" data-keys="mod+s">
+              <svg class="icon"><use href="#i-download" /></svg><span class="label">Save</span>
+            </button>
+            <div class="spacer"></div>
+            <button type="button" class="btn small toggle" id="toggle-changes" aria-pressed="true" data-tip="Highlight the words that were changed">
+              <svg class="icon"><use href="#i-highlighter" /></svg><span class="label">Changes</span>
+            </button>
+            <button type="button" class="btn small" id="reuse-output" data-tip="Move the result to the input for another pass">
+              <svg class="icon"><use href="#i-corner-up-left" /></svg><span class="label">Use as input</span>
+            </button>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <footer class="statusbar">
+      <span class="status" id="status">Ready</span>
+      <span class="shortcuts" id="shortcuts"></span>
+    </footer>
+  </body>
+</html>

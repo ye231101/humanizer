@@ -1,0 +1,14 @@
+{
+  "name": "humanizer",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Cross-platform desktop app that humanizes text",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build --no-bundle"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}
