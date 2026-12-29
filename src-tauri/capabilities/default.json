@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main and settings windows only need core events; dialogs and the clipboard are used from Rust.",
-  "windows": ["main", "settings"],
+  "description": "The windows only need core events; dialogs and the clipboard are used from Rust.",
+  "windows": ["main", "settings", "tray-menu"],
   "permissions": ["core:default"]
 }

@@ -30,6 +30,7 @@ The files are produced by [`.github/workflows/build.yml`](.github/workflows/buil
   - history options
 
   Changes apply live in every window.
+- **Tray icon:** closing the main window keeps the app running in the system tray (the menu bar on macOS). Click the icon to open the app again, or right-click it for **Open** and **Exit**.
 - **Text files:** open or drag in a text file, paste, copy, save the result, or use **Use as input** to run a second pass.
 - **Keyboard shortcuts:**
 

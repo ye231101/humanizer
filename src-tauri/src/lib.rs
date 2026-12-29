@@ -4,12 +4,16 @@ mod settings;
 mod storage;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, Theme, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, WindowEvent,
+};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::{DialogExt, FilePath};
 use tauri_plugin_window_state::StateFlags;
@@ -21,6 +25,9 @@ use settings::Settings;
 
 const MAIN_WINDOW: &str = "main";
 const SETTINGS_WINDOW: &str = "settings";
+const TRAY_MENU_WINDOW: &str = "tray-menu";
+/// Transparent space around the tray menu for its shadow, as in app.css.
+const TRAY_MENU_MARGIN: f64 = 16.0;
 /// Error string the UI recognises as a user cancellation.
 const CANCELLED: &str = "cancelled";
 const MAX_FILE_BYTES: u64 = 5 * 1024 * 1024;
@@ -37,6 +44,10 @@ struct AppState {
     client: reqwest::Client,
     inflight: Mutex<Option<Inflight>>,
     next_request: AtomicU64,
+    /// Set once the main window was closed to the tray.
+    main_closed: AtomicBool,
+    /// Logical size of the tray menu, without its margin.
+    tray_menu_size: Mutex<(f64, f64)>,
 }
 
 type CmdResult<T> = Result<T, String>;
@@ -423,10 +434,120 @@ fn centered_on(parent: &WebviewWindow, width: f64, height: f64) -> Option<(f64, 
 fn show_if_not_ready(window: WebviewWindow) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(3)).await;
+        // Hidden because the user already closed it, not because it is stuck.
+        if window.label() == MAIN_WINDOW && window.state::<AppState>().main_closed.load(Ordering::Relaxed) {
+            return;
+        }
         if !window.is_visible().unwrap_or(true) {
             let _ = window.show();
         }
     });
+}
+
+/// Brings the main window back from the tray, the taskbar or behind other windows.
+fn show_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// Hides the main window, leaving the app running in the tray.
+fn hide_to_tray(app: &AppHandle) {
+    app.state::<AppState>().main_closed.store(true, Ordering::Relaxed);
+    if let Some(settings) = app.get_webview_window(SETTINGS_WINDOW) {
+        let _ = settings.close();
+    }
+    if let Some(main) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = main.hide();
+    }
+}
+
+/// Left click opens the app; right click shows the Open / Exit menu.
+fn create_tray(app: &AppHandle, theme: Option<Theme>) -> tauri::Result<()> {
+    // A native menu can't follow the app's theme, so the menu is a small
+    // window, created up front so that it opens instantly.
+    WebviewWindowBuilder::new(app, TRAY_MENU_WINDOW, WebviewUrl::App("tray-menu.html".into()))
+        .title("Humanizer menu")
+        .inner_size(200.0, 120.0)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(false)
+        .theme(theme)
+        .visible(false)
+        .build()?;
+
+    let mut tray = TrayIconBuilder::new().tooltip("Humanizer").on_tray_icon_event(|tray, event| {
+        if let TrayIconEvent::Click { button, button_state: MouseButtonState::Up, position, .. } = event {
+            match button {
+                MouseButton::Left => show_main_window(tray.app_handle()),
+                MouseButton::Right => show_tray_menu(tray.app_handle(), position),
+                _ => {}
+            }
+        }
+    });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+/// Opens the tray menu next to the cursor, inside the monitor's work area.
+fn show_tray_menu(app: &AppHandle, cursor: PhysicalPosition<f64>) {
+    let Some(window) = app.get_webview_window(TRAY_MENU_WINDOW) else {
+        return;
+    };
+    let monitor = app.monitor_from_point(cursor.x, cursor.y).ok().flatten();
+    let Some(monitor) = monitor.or_else(|| app.primary_monitor().ok().flatten()) else {
+        return;
+    };
+    let scale = monitor.scale_factor();
+    let area = monitor.work_area();
+    let (width, height) = *lock(&app.state::<AppState>().tray_menu_size);
+    let (width, height, margin) = (width * scale, height * scale, TRAY_MENU_MARGIN * scale);
+    let x = menu_offset(cursor.x, width, area.position.x.into(), area.size.width.into());
+    let y = menu_offset(cursor.y, height, area.position.y.into(), area.size.height.into());
+
+    // Move first: changing monitors can rescale the window.
+    let _ = window.set_position(PhysicalPosition::new((x - margin).round() as i32, (y - margin).round() as i32));
+    let _ = window.set_size(PhysicalSize::new(
+        (width + 2.0 * margin).ceil() as u32,
+        (height + 2.0 * margin).ceil() as u32,
+    ));
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+/// Where a menu of `size` starts along one axis: after the cursor if it fits
+/// there, otherwise before it, and always within the area.
+fn menu_offset(cursor: f64, size: f64, area_start: f64, area_size: f64) -> f64 {
+    let last = area_start + area_size - size;
+    let start = if cursor <= last { cursor } else { cursor - size };
+    start.min(last).max(area_start)
+}
+
+/// The page reports the size of its menu in logical pixels.
+#[tauri::command]
+fn tray_menu_resize(state: State<'_, AppState>, width: f64, height: f64) {
+    *lock(&state.tray_menu_size) = (width, height);
+}
+
+#[tauri::command]
+fn tray_menu_action(app: AppHandle, action: String) {
+    if let Some(menu) = app.get_webview_window(TRAY_MENU_WINDOW) {
+        let _ = menu.hide();
+    }
+    match action.as_str() {
+        "open" => show_main_window(&app),
+        "exit" => app.exit(0),
+        _ => {}
+    }
 }
 
 #[derive(Serialize)]
@@ -444,10 +565,13 @@ fn app_info(app: AppHandle) -> AppInfo {
 
 pub fn run() {
     tauri::Builder::default()
+        // Must be the first plugin. Launching the app again while it sits in
+        // the tray opens the running copy instead of starting another one.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main_window(app)))
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
-                .with_denylist(&[SETTINGS_WINDOW])
+                .with_denylist(&[SETTINGS_WINDOW, TRAY_MENU_WINDOW])
                 .build(),
         )
         .plugin(tauri_plugin_dialog::init())
@@ -464,6 +588,8 @@ pub fn run() {
                 client: humanizer::build_client(),
                 inflight: Mutex::new(None),
                 next_request: AtomicU64::new(1),
+                main_closed: AtomicBool::new(false),
+                tray_menu_size: Mutex::new((160.0, 84.0)),
             });
 
             let main = WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()))
@@ -475,12 +601,25 @@ pub fn run() {
                 .visible(false)
                 .build()?;
             show_if_not_ready(main);
+            create_tray(app.handle(), theme)?;
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Closing the main window quits, even while Settings is open.
-            if window.label() == MAIN_WINDOW && matches!(event, WindowEvent::Destroyed) {
-                window.app_handle().exit(0);
+            match (window.label(), event) {
+                // Closing the main window keeps the app in the tray; the tray
+                // menu's Exit item quits.
+                (MAIN_WINDOW, WindowEvent::CloseRequested { api, .. }) => {
+                    api.prevent_close();
+                    hide_to_tray(window.app_handle());
+                }
+                (TRAY_MENU_WINDOW, WindowEvent::CloseRequested { api, .. }) => {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+                (TRAY_MENU_WINDOW, WindowEvent::Focused(false)) => {
+                    let _ = window.hide();
+                }
+                _ => {}
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -505,14 +644,23 @@ pub fn run() {
             close_window,
             open_settings,
             app_info,
+            tray_menu_resize,
+            tray_menu_action,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Humanizer");
+        .build(tauri::generate_context!())
+        .expect("error while running Humanizer")
+        .run(|_app, _event| {
+            // Clicking the Dock icon reopens the hidden window.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                show_main_window(_app);
+            }
+        });
 }
 
 #[cfg(test)]
 mod tests {
-    use super::decode_text;
+    use super::{decode_text, menu_offset};
 
     #[test]
     fn decodes_text_encodings() {
@@ -520,5 +668,15 @@ mod tests {
         assert_eq!(decode_text(&[0xFF, 0xFE, b'h', 0, b'i', 0]).as_deref(), Some("hi"));
         assert_eq!(decode_text(&[0xFE, 0xFF, 0, b'h', 0, b'i']).as_deref(), Some("hi"));
         assert_eq!(decode_text(b"bin\0ary"), None);
+    }
+
+    #[test]
+    fn keeps_tray_menu_on_screen() {
+        // Room after the cursor, no room, and a cursor on the taskbar.
+        assert_eq!(menu_offset(100.0, 200.0, 0.0, 1000.0), 100.0);
+        assert_eq!(menu_offset(900.0, 200.0, 0.0, 1000.0), 700.0);
+        assert_eq!(menu_offset(1030.0, 20.0, 0.0, 1000.0), 980.0);
+        // A monitor left of the primary one.
+        assert_eq!(menu_offset(-1930.0, 200.0, -1920.0, 1920.0), -1920.0);
     }
 }
