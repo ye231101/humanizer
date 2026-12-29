@@ -64,7 +64,9 @@ Requirements:
 npm ci                     # installs the Tauri CLI (the frontend needs no build step)
 npm run dev                # run the app in development mode
 
-# Release builds (one portable file each)
+.\build.cmd                # Windows: build the current version into dist\
+
+# The same release builds by hand (one portable file each)
 npx tauri build --no-bundle                                    # Windows → src-tauri/target/release/humanizer.exe
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 npx tauri build --target universal-apple-darwin --bundles app   # macOS  → .../bundle/macos/Humanizer.app
