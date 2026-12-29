@@ -1,7 +1,7 @@
 {
   "name": "humanizer",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cross-platform desktop app that humanizes text",
   "scripts": {
     "tauri": "tauri",

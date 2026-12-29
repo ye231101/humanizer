@@ -1,6 +1,6 @@
 [package]
 name = "humanizer"
-version = "1.0.0"
+version = "1.0.1"
 description = "Humanizer - rewrite AI-sounding text"
 edition = "2021"
 publish = false
