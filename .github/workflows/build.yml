@@ -1,8 +1,9 @@
 name: Build
 
 # Produces one portable file per platform (no installers):
-#   Windows  Humanizer-windows-x64.exe          single executable
-#   macOS    Humanizer-macos-universal.zip      Humanizer.app for Apple silicon + Intel
+#   Windows  Humanizer_windows_v<version>.exe   single executable
+#   macOS    Humanizer_macos_v<version>.zip     Humanizer.app for Apple silicon + Intel
+# <version> comes from src-tauri/tauri.conf.json.
 # Pushing a tag like v1.0.0 also attaches the files to a GitHub release.
 
 on:
@@ -60,15 +61,16 @@ jobs:
       - name: Collect files
         shell: bash
         run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           mkdir -p dist
           case "${{ matrix.platform }}" in
             windows)
-              cp src-tauri/target/release/humanizer.exe dist/Humanizer-windows-x64.exe
+              cp src-tauri/target/release/humanizer.exe "dist/Humanizer_windows_v${version}.exe"
               ;;
             macos)
               ditto -c -k --sequesterRsrc --keepParent \
                 src-tauri/target/universal-apple-darwin/release/bundle/macos/Humanizer.app \
-                dist/Humanizer-macos-universal.zip
+                "dist/Humanizer_macos_v${version}.zip"
               ;;
           esac
           ls -la dist

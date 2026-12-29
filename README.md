@@ -8,10 +8,10 @@ Built with **Tauri 2**: a Rust core plus the operating system's own web view, so
 
 | Platform | File | How to run |
 | --- | --- | --- |
-| Windows 10/11 (x64) | `Humanizer-windows-x64.exe` (~6 MB) | Double-click it. It uses the Edge WebView2 runtime that ships with Windows 10/11. |
-| macOS 10.15+ (Apple silicon and Intel) | `Humanizer-macos-universal.zip` | Unzip and open `Humanizer.app`. The app is signed ad hoc but not notarized, so macOS blocks the first launch. Right-click it and choose **Open**. On macOS 15+, go to **System Settings → Privacy & Security → Open Anyway**, or run `xattr -cr Humanizer.app`. |
+| Windows 10/11 (x64) | `Humanizer_windows_v1.0.0.exe` (~6 MB) | Double-click it. It uses the Edge WebView2 runtime that ships with Windows 10/11. |
+| macOS 10.15+ (Apple silicon and Intel) | `Humanizer_macos_v1.0.0.zip` | Unzip and open `Humanizer.app`. The app is signed ad hoc but not notarized, so macOS blocks the first launch. Right-click it and choose **Open**. On macOS 15+, go to **System Settings → Privacy & Security → Open Anyway**, or run `xattr -cr Humanizer.app`. |
 
-The files are produced by [`.github/workflows/build.yml`](.github/workflows/build.yml). Every push to `main` builds both platforms and uploads the files as workflow artifacts. Pushing a tag such as `v1.0.0` also attaches them to a GitHub release.
+The files are produced by [`.github/workflows/build.yml`](.github/workflows/build.yml). Every push to `main` builds both platforms and uploads the files as workflow artifacts. Pushing a tag such as `v1.0.0` also attaches them to a GitHub release. The version in the file names comes from `src-tauri/tauri.conf.json`.
 
 ## Features
 
