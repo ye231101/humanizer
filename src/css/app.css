@@ -1482,6 +1482,22 @@ body.stacked .shortcuts {
   font-size: 0.75rem;
 }
 
+/* The tray menu is its own transparent window. The 16px margin leaves room for
+   the shadow and matches TRAY_MENU_MARGIN in lib.rs. */
+.tray-menu-window {
+  background: transparent;
+}
+
+.tray-menu-window .menu {
+  top: 16px;
+  left: 16px;
+  width: max-content;
+  min-width: 10rem;
+  outline: none;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
+  animation: none;
+}
+
 .modal-backdrop {
   position: fixed;
   z-index: 200;
